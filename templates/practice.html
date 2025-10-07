@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ language.upper() }} Practice - Arunabh DSA Simulator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="practice-body">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-code"></i> DSA Simulator
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-link">{{ language.upper() }} Practice</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="practice-container">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-md-3 sidebar">
+                    <div class="sidebar-content">
+                        <h5><i class="fas fa-list"></i> Questions</h5>
+                        <div class="question-selector">
+                            <div class="input-group mb-3">
+                                <input type="number" class="form-control" id="questionNumber" 
+                                       placeholder="Question #" min="1" max="{{ total_questions }}">
+                                <button class="btn btn-primary" onclick="loadQuestion()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <div class="quick-nav">
+                                <button class="btn btn-sm btn-outline-primary" onclick="loadRandomQuestion()">
+                                    <i class="fas fa-random"></i> Random
+                                </button>
+                                <button class="btn btn-sm btn-outline-success" onclick="nextQuestion()">
+                                    <i class="fas fa-forward"></i> Next
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="timer-section">
+                            <h6><i class="fas fa-stopwatch"></i> Timer</h6>
+                            <div class="timer-display" id="timer">00:00</div>
+                            <div class="timer-controls">
+                                <button class="btn btn-sm btn-success" onclick="startTimer()">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                                <button class="btn btn-sm btn-warning" onclick="pauseTimer()">
+                                    <i class="fas fa-pause"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="resetTimer()">
+                                    <i class="fas fa-stop"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="stats-section">
+                            <h6><i class="fas fa-chart-bar"></i> Session Stats</h6>
+                            <div class="stat-item">
+                                <span>Questions Solved:</span>
+                                <span id="solvedCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span>Average Time:</span>
+                                <span id="avgTime">--:--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-md-9 main-content">
+                    <div class="question-container" id="questionContainer">
+                        <div class="welcome-message">
+                            <div class="text-center">
+                                <i class="fas fa-rocket fa-3x mb-3 text-primary"></i>
+                                <h3>Welcome to {{ language.upper() }} Practice!</h3>
+                                <p class="lead">Select a question number or click "Random" to start practicing</p>
+                                <button class="btn btn-primary btn-lg" onclick="loadRandomQuestion()">
+                                    <i class="fas fa-play"></i> Start Practice
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="question-content" id="questionContent" style="display: none;">
+                        <div class="question-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h4 id="questionTitle">Question Title</h4>
+                                    <span class="badge" id="difficultyBadge">Easy</span>
+                                </div>
+                                <div class="question-actions">
+                                    <button class="btn btn-outline-info" onclick="showSolution()" id="solutionBtn">
+                                        <i class="fas fa-lightbulb"></i> View Solution
+                                    </button>
+                                    <button class="btn btn-outline-success" onclick="markSolved()">
+                                        <i class="fas fa-check"></i> Mark Solved
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="question-body">
+                            <div class="problem-statement">
+                                <h6><i class="fas fa-question-circle"></i> Problem Statement</h6>
+                                <div id="problemText" class="problem-text"></div>
+                            </div>
+
+                            <div class="example-section">
+                                <h6><i class="fas fa-code"></i> Example</h6>
+                                <pre id="exampleText" class="example-text"></pre>
+                            </div>
+
+                            <div class="solution-section" id="solutionSection" style="display: none;">
+                                <h6><i class="fas fa-lightbulb"></i> Solution</h6>
+                                <pre id="solutionCode" class="solution-code"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const language = '{{ language }}';
+        const totalQuestions = {{ total_questions }};
+        let currentQuestion = 1;
+        let timer = null;
+        let seconds = 0;
+        let solvedQuestions = new Set();
+        let questionTimes = [];
+
+        // Timer functions
+        function startTimer() {
+            if (timer) return;
+            timer = setInterval(() => {
+                seconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            seconds = 0;
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            document.getElementById('timer').textContent = 
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Question loading functions
+        async function loadQuestion(questionId = null) {
+            if (questionId === null) {
+                questionId = document.getElementById('questionNumber').value || currentQuestion;
+            }
+            
+            if (questionId < 1 || questionId > totalQuestions) {
+                alert(`Please enter a question number between 1 and ${totalQuestions}`);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/question/${language}/${questionId}`);
+                const question = await response.json();
+                
+                if (question.error) {
+                    alert(question.error);
+                    return;
+                }
+
+                displayQuestion(question);
+                currentQuestion = parseInt(questionId);
+                resetTimer();
+                startTimer();
+                
+            } catch (error) {
+                alert('Error loading question');
+            }
+        }
+
+        function displayQuestion(question) {
+            document.getElementById('questionContainer').style.display = 'none';
+            document.getElementById('questionContent').style.display = 'block';
+            
+            document.getElementById('questionTitle').textContent = `${question.id}. ${question.title}`;
+            document.getElementById('difficultyBadge').textContent = question.difficulty;
+            document.getElementById('difficultyBadge').className = `badge bg-${getDifficultyColor(question.difficulty)}`;
+            document.getElementById('problemText').textContent = question.problem;
+            document.getElementById('exampleText').textContent = question.example;
+            
+            // Hide solution
+            document.getElementById('solutionSection').style.display = 'none';
+            document.getElementById('solutionBtn').innerHTML = '<i class="fas fa-lightbulb"></i> View Solution';
+        }
+
+        function getDifficultyColor(difficulty) {
+            switch(difficulty.toLowerCase()) {
+                case 'easy': return 'success';
+                case 'medium': return 'warning';
+                case 'hard': return 'danger';
+                default: return 'primary';
+            }
+        }
+
+        async function showSolution() {
+            const solutionSection = document.getElementById('solutionSection');
+            const solutionBtn = document.getElementById('solutionBtn');
+            
+            if (solutionSection.style.display === 'none') {
+                try {
+                    const response = await fetch(`/api/solution/${language}/${currentQuestion}`);
+                    const data = await response.json();
+                    
+                    document.getElementById('solutionCode').textContent = data.solution;
+                    solutionSection.style.display = 'block';
+                    solutionBtn.innerHTML = '<i class="fas fa-eye-slash"></i> Hide Solution';
+                } catch (error) {
+                    alert('Error loading solution');
+                }
+            } else {
+                solutionSection.style.display = 'none';
+                solutionBtn.innerHTML = '<i class="fas fa-lightbulb"></i> View Solution';
+            }
+        }
+
+        function loadRandomQuestion() {
+            const randomId = Math.floor(Math.random() * totalQuestions) + 1;
+            document.getElementById('questionNumber').value = randomId;
+            loadQuestion(randomId);
+        }
+
+        function nextQuestion() {
+            const nextId = currentQuestion < totalQuestions ? currentQuestion + 1 : 1;
+            document.getElementById('questionNumber').value = nextId;
+            loadQuestion(nextId);
+        }
+
+        function markSolved() {
+            pauseTimer();
+            solvedQuestions.add(currentQuestion);
+            questionTimes.push(seconds);
+            updateStats();
+            
+            // Show success animation
+            const btn = event.target;
+            btn.innerHTML = '<i class="fas fa-check"></i> Solved!';
+            btn.classList.add('btn-success');
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-check"></i> Mark Solved';
+                btn.classList.remove('btn-success');
+            }, 2000);
+        }
+
+        function updateStats() {
+            document.getElementById('solvedCount').textContent = solvedQuestions.size;
+            
+            if (questionTimes.length > 0) {
+                const avgSeconds = questionTimes.reduce((a, b) => a + b, 0) / questionTimes.length;
+                const avgMins = Math.floor(avgSeconds / 60);
+                const avgSecs = Math.floor(avgSeconds % 60);
+                document.getElementById('avgTime').textContent = 
+                    `${avgMins.toString().padStart(2, '0')}:${avgSecs.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 'Enter':
+                        e.preventDefault();
+                        loadQuestion();
+                        break;
+                    case 'r':
+                        e.preventDefault();
+                        loadRandomQuestion();
+                        break;
+                    case 's':
+                        e.preventDefault();
+                        showSolution();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
